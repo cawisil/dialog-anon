@@ -15,3 +15,6 @@ dependencies = [
 
 [project.scripts]
 dialog = "dialog_anon._cli:main"
+
+[tool.uv]
+package = true

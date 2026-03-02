@@ -20,3 +20,4 @@ media/*.mp4
 media/*.mapping.enc.json
 media/*.anon.txt
 media/*.clear.md
+media/*.summary.md

@@ -100,7 +100,15 @@ Options:
 
 ### `dialog summarize`
 
-Create structured summary from anonymized transcript.
+Create structured summary from anonymized transcript using **rule-based extraction** (no LLM).
+
+The summary is generated locally using keyword matching and regex patterns:
+- **Executive Summary**: Top segments by length
+- **Action Items**: Keywords like "soll", "muss", "wir werden"
+- **Decisions**: Keywords like "beschlossen", "entschieden"
+- **Risks**: Keywords like "risiko", "problem", "blocker"
+- **Questions**: All lines containing "?"
+- **Key Facts**: Verifiable statements from transcript
 
 ```bash
 ./run.sh dialog summarize media/transcript.anon.txt -o summary.md [OPTIONS]
@@ -190,7 +198,12 @@ source .env
 
 ## Notes
 
-- **Offline operation**: All data stays on your machine. No external APIs except optional speaker diarization model download.
+- **Offline operation**: All data stays on your machine. No external APIs required for core pipeline.
+  - Transcription: WhisperX (local model)
+  - Anonymization: Regex + Presidio (local)
+  - Summarization: Rule-based extraction (local, no LLM)
+  - Optional: Speaker diarization via Hugging Face models (downloaded locally, free)
+- **No LLM dependency**: The built-in summary is rule-based (keyword matching + regex). For AI-powered summaries, optionally send the anonymized transcript to external LLMs (Claude, ChatGPT, etc.) — see "Privacy Workflow" above.
 - **PII Detection**: Currently regex-based (good baseline, not full NER quality). Covers German/English names, emails, phones, IBANs, credit cards, URLs, IPs.
 - **Diarization**: Requires Hugging Face token and access to pyannote speaker diarization models. Free to download.
 - **WhisperX Models**: First run downloads model (~6GB for large-v3). Cached locally.

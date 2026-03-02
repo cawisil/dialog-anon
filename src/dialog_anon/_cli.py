@@ -6,7 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from .core import mp4_to_mp3, transcribe
+from .core import transcribe
 from .pipeline import run_pipeline
 from .privacy import anonymize_file, deanonymize_file
 from .summary import summarize_file
@@ -28,7 +28,9 @@ def create_parser() -> argparse.ArgumentParser:
         help="Transcribe audio with WhisperX.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    transcribe_parser.add_argument("input_file", type=Path, help="Path to audio/video file.")
+    transcribe_parser.add_argument(
+        "input_file", type=Path, help="Path to audio/video file."
+    )
     transcribe_parser.add_argument(
         "-o",
         "--output",
@@ -76,8 +78,12 @@ def create_parser() -> argparse.ArgumentParser:
         default="HF_TOKEN",
         help="Env var name for Hugging Face token (default: HF_TOKEN).",
     )
-    transcribe_parser.add_argument("--min-speakers", type=int, help="Optional minimum number of speakers.")
-    transcribe_parser.add_argument("--max-speakers", type=int, help="Optional maximum number of speakers.")
+    transcribe_parser.add_argument(
+        "--min-speakers", type=int, help="Optional minimum number of speakers."
+    )
+    transcribe_parser.add_argument(
+        "--max-speakers", type=int, help="Optional maximum number of speakers."
+    )
     transcribe_parser.set_defaults(func=cmd_transcribe)
 
     # Subcommand: anonymize
@@ -86,7 +92,9 @@ def create_parser() -> argparse.ArgumentParser:
         help="Anonymize PII in text.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    anon_parser.add_argument("input_file", type=Path, help="Path to input .txt/.md file.")
+    anon_parser.add_argument(
+        "input_file", type=Path, help="Path to input .txt/.md file."
+    )
     anon_parser.add_argument(
         "-o",
         "--output",
@@ -122,7 +130,9 @@ def create_parser() -> argparse.ArgumentParser:
         help="Restore original values from anonymized text.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    deanon_parser.add_argument("input_file", type=Path, help="Path to anonymized .txt/.md file.")
+    deanon_parser.add_argument(
+        "input_file", type=Path, help="Path to anonymized .txt/.md file."
+    )
     deanon_parser.add_argument(
         "-m",
         "--mapping-file",
@@ -149,7 +159,9 @@ def create_parser() -> argparse.ArgumentParser:
         help="Create structured summary from anonymized transcript.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    summary_parser.add_argument("input_file", type=Path, help="Path to anonymized transcript (.txt).")
+    summary_parser.add_argument(
+        "input_file", type=Path, help="Path to anonymized transcript (.txt)."
+    )
     summary_parser.add_argument(
         "-o",
         "--output",
@@ -170,7 +182,9 @@ def create_parser() -> argparse.ArgumentParser:
         help="Full pipeline: mp4/mp3 → transcript → anonymize → optional summary.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    run_parser.add_argument("input_file", type=Path, help="Path to input .mp4 or .mp3 file.")
+    run_parser.add_argument(
+        "input_file", type=Path, help="Path to input .mp4 or .mp3 file."
+    )
     run_parser.add_argument(
         "--transcript-output",
         type=Path,
@@ -214,20 +228,43 @@ def create_parser() -> argparse.ArgumentParser:
         help="Path for deanonymized summary output (.md). Defaults to <summary_stem>.clear.md",
     )
     # WhisperX options
-    run_parser.add_argument("--model-size", default="large-v3", help="Whisper model size (default: large-v3).")
-    run_parser.add_argument("--device", default="cuda", choices=["cuda", "cpu"], help="Device (default: cuda).")
-    run_parser.add_argument("--compute-type", default="float16", help="Compute type (default: float16).")
-    run_parser.add_argument("--batch-size", type=int, default=16, help="Batch size (default: 16).")
-    run_parser.add_argument("--no-align", action="store_true", help="Skip word-level alignment.")
-    run_parser.add_argument("--diarize", action="store_true", help="Enable speaker diarization.")
-    run_parser.add_argument("--hf-token", help="Hugging Face token. If omitted, HF_TOKEN env var is used.")
+    run_parser.add_argument(
+        "--model-size",
+        default="large-v3",
+        help="Whisper model size (default: large-v3).",
+    )
+    run_parser.add_argument(
+        "--device",
+        default="cuda",
+        choices=["cuda", "cpu"],
+        help="Device (default: cuda).",
+    )
+    run_parser.add_argument(
+        "--compute-type", default="float16", help="Compute type (default: float16)."
+    )
+    run_parser.add_argument(
+        "--batch-size", type=int, default=16, help="Batch size (default: 16)."
+    )
+    run_parser.add_argument(
+        "--no-align", action="store_true", help="Skip word-level alignment."
+    )
+    run_parser.add_argument(
+        "--diarize", action="store_true", help="Enable speaker diarization."
+    )
+    run_parser.add_argument(
+        "--hf-token", help="Hugging Face token. If omitted, HF_TOKEN env var is used."
+    )
     run_parser.add_argument(
         "--hf-token-env",
         default="HF_TOKEN",
         help="Env var name for Hugging Face token (default: HF_TOKEN).",
     )
-    run_parser.add_argument("--min-speakers", type=int, help="Optional minimum number of speakers.")
-    run_parser.add_argument("--max-speakers", type=int, help="Optional maximum number of speakers.")
+    run_parser.add_argument(
+        "--min-speakers", type=int, help="Optional minimum number of speakers."
+    )
+    run_parser.add_argument(
+        "--max-speakers", type=int, help="Optional maximum number of speakers."
+    )
     # Anonymization options
     run_parser.add_argument(
         "--key-env",
