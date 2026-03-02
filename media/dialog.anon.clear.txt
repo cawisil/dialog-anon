@@ -1,0 +1,19 @@
+[0.03s -> 8.18s] [SPEAKER_00] Warum das so ist und wenn ich einfach selber nicht mehr das Gefühl habe, da verarscht mich jemand, sondern nee, das ist die Realität, das ist einfach so und ich habe eine Erklärung dafür.
+[8.24s -> 11.72s] [SPEAKER_00] Es macht sich unbedingt schöner, aber ich fühle mich nicht wie über den Tisch gezogen.
+[11.74s -> 26.02s] [SPEAKER_01] Glaubst du, dass Bitcoin politisch gesehen in den nächsten Jahren, dieses geopolitische Spiel, den Wettlauf um die größte Fiat-Währung, um die Währungsvorherrschaft massiv beeinflussen wird oder glaubst du, es bleibt erstmal trotzdem noch am Produkt?
+[35.01s -> 38.72s] [SPEAKER_01] Seit den Bitcoin-Spot-ETFs hat sich der Bitcoin-Markt massiv verändert.
+[38.74s -> 46.19s] [SPEAKER_01] Wir haben institutionelle Anleger mit dabei, wir haben BlackRock, wir haben aber auch Staatsfonds, wir haben Elite-Universitäten und vieles mehr.
+[46.23s -> 51.63s] [SPEAKER_01] Der Markt verändert sich und das Ganze führt auch immer wieder zu Verwirrung, aber auch zu Unsicherheit.
+[51.65s -> 59.36s] [SPEAKER_01] Und um bei diesem Thema ein bisschen Klarheit zu haben, habe ich mir einen alten Börsen, richtigen Börsenbullen hier rangeholt, den Richie von der Börse Stuttgart.
+[59.38s -> 60.16s] [SPEAKER_01] Schön, dass du da bist.
+[60.14s -> 61.50s] [SPEAKER_00] Hi, vielen Dank, dass ich da sein darf.
+[61.52s -> 63.92s] [SPEAKER_00] Freut mich, das Thema ist nämlich unglaublich spannend.
+[63.94s -> 68.27s] [SPEAKER_00] Und bevor ich mich genau damit beschäftigt habe, dachte ich halt immer wieder, hey, verdammt, warum steigt der Bitcoin?
+[68.37s -> 74.98s] [SPEAKER_00] Und kurz nachdem die Amis aufmachen, gibt es Tage, da krachte einfach ein, nur um danach wieder stückweise nach oben gezogen zu werden.
+[75.04s -> 77.20s] [SPEAKER_00] Das ist einfach so ein Muster, das fiel mir halt echt auf.
+[77.22s -> 80.20s] [SPEAKER_00] Und da habe ich mal angefangen, mich damit zu beschäftigen, auch mal mit dir unterhalten.
+[80.22s -> 82.81s] [SPEAKER_00] Da hast du gesagt, ja, ja, das Problem ist schon längst gelöst.
+[82.79s -> 84.95s] [SPEAKER_00] Ja, aber fangen wir von vorne an.
+[84.97s -> 91.55s] [SPEAKER_00] Ich würde mal ganz kurz erklären, wie so ein klassischer Wertpapier-ETF funktioniert und warum der relativ wenig Schwankungen im Markt reinbringt.
+[91.57s -> 100.96s] [SPEAKER_00] Weil bei so einem klassischen Wertpapier-ETF ist es einfach so, es gibt die ETF-Anbieter und es gibt sogar einen Market Maker und dort gibt es den sogenannten Creation und Redemption Prozess.
+[100.98s -> 101.22s] [SPEAKER_00] Klingt total

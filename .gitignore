@@ -11,3 +11,12 @@ wheels/
 
 # Local secrets/config
 .env
+
+# Media files (large binaries)
+media/*.mp3
+media/*.mp4
+
+# Sensitive outputs
+media/*.mapping.enc.json
+media/*.anon.txt
+media/*.clear.md

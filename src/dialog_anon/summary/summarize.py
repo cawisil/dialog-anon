@@ -1,10 +1,12 @@
+"""Create structured summaries from anonymized transcripts."""
+
 from __future__ import annotations
 
-import argparse
 import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from .._paths import summary_output
 
 SEGMENT_RE = re.compile(
     r"^\[(?P<start>\d+(?:\.\d+)?)s -> (?P<end>\d+(?:\.\d+)?)s\]\s*(?:\[(?P<speaker>[^\]]+)\]\s*)?(?P<text>.*)$"
@@ -20,34 +22,8 @@ class Segment:
     text: str
 
 
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Create a structured summary from an anonymized transcript (*.anon.txt)."
-    )
-    parser.add_argument("input_file", type=Path, help="Path to anonymized transcript (.txt).")
-    parser.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        help="Summary output path (.md). Defaults to <input_stem>.summary.md or *.anon.summary.md",
-    )
-    parser.add_argument(
-        "--language",
-        default="de",
-        choices=["de", "en"],
-        help="Summary language (default: de).",
-    )
-    return parser.parse_args()
-
-
-def default_summary_output(input_path: Path) -> Path:
-    name = input_path.name
-    if name.endswith(".anon.txt"):
-        return input_path.with_name(name[:-4] + ".summary.md")
-    return input_path.with_name(f"{input_path.stem}.summary.md")
-
-
 def parse_segments(text: str) -> list[Segment]:
+    """Parse transcript into segments."""
     segments: list[Segment] = []
     for raw_line in text.splitlines():
         line = raw_line.strip()
@@ -68,6 +44,7 @@ def parse_segments(text: str) -> list[Segment]:
 
 
 def unique_preserve(values: list[str]) -> list[str]:
+    """Return unique values in order of first appearance."""
     out: list[str] = []
     seen: set[str] = set()
     for value in values:
@@ -78,6 +55,7 @@ def unique_preserve(values: list[str]) -> list[str]:
 
 
 def to_executive_summary(segments: list[Segment]) -> list[str]:
+    """Extract top segments as executive summary."""
     bullets: list[str] = []
     for segment in segments:
         text = segment.text
@@ -92,6 +70,7 @@ def to_executive_summary(segments: list[Segment]) -> list[str]:
 
 
 def extract_action_items(segments: list[Segment]) -> list[tuple[str, str, str]]:
+    """Extract action items from segments."""
     keywords = ["soll", "muss", "bitte", "wir werden", "ich werde", "next step", "nächste"]
     items: list[tuple[str, str, str]] = []
     for segment in segments:
@@ -103,6 +82,7 @@ def extract_action_items(segments: list[Segment]) -> list[tuple[str, str, str]]:
 
 
 def extract_decisions(segments: list[Segment]) -> list[str]:
+    """Extract decisions from segments."""
     keywords = ["beschlossen", "entschieden", "wir entscheiden", "einigen", "festgelegt"]
     decisions: list[str] = []
     for segment in segments:
@@ -113,6 +93,7 @@ def extract_decisions(segments: list[Segment]) -> list[str]:
 
 
 def extract_risks(segments: list[Segment], lang: str) -> list[str]:
+    """Extract risks and blockers from segments."""
     keywords = ["risiko", "unsicherheit", "problem", "blocker", "verwirrung", "unklar"]
     risks: list[str] = []
     for segment in segments:
@@ -120,25 +101,28 @@ def extract_risks(segments: list[Segment], lang: str) -> list[str]:
         if any(keyword in lower for keyword in keywords):
             if lang == "de":
                 risks.append(
-                    f"Potenzielles Risiko: \"{segment.text}\" (Impact: unklar, Trigger: weitere Eskalation des Themas)."
+                    f'Potenzielles Risiko: "{segment.text}" (Impact: unklar, Trigger: weitere Eskalation des Themas).'
                 )
             else:
                 risks.append(
-                    f"Potential risk: \"{segment.text}\" (impact: unclear, trigger: topic escalation)."
+                    f'Potential risk: "{segment.text}" (impact: unclear, trigger: topic escalation).'
                 )
     return risks[:6]
 
 
 def extract_questions(segments: list[Segment]) -> list[str]:
+    """Extract open questions from segments."""
     questions = [segment.text for segment in segments if "?" in segment.text]
     return questions[:8]
 
 
 def extract_facts(segments: list[Segment]) -> list[str]:
+    """Extract key facts from segments."""
     return unique_preserve([segment.text for segment in segments])[:8]
 
 
 def render_summary(segments: list[Segment], language: str) -> str:
+    """Render structured summary in markdown."""
     speakers = unique_preserve([segment.speaker for segment in segments if segment.speaker != "UNKNOWN"])
     placeholders = unique_preserve(
         [placeholder for segment in segments for placeholder in PLACEHOLDER_RE.findall(segment.text)]
@@ -255,22 +239,36 @@ def render_summary(segments: list[Segment], language: str) -> str:
     return "\n".join(lines)
 
 
-def main() -> None:
-    args = parse_args()
-    input_path = args.input_file.expanduser().resolve()
+def summarize_file(
+    input_path: Path,
+    output_path: Path | None = None,
+    language: str = "de",
+) -> Path:
+    """Create a structured summary from anonymized transcript.
+
+    Args:
+        input_path: Path to anonymized transcript (.txt).
+        output_path: Summary output path (.md). Defaults to <input_stem>.summary.md
+        language: Summary language (de or en).
+
+    Returns:
+        Path to summary file.
+
+    Raises:
+        FileNotFoundError: If input file doesn't exist.
+        ValueError: If output file suffix is not .md
+    """
+    input_path = input_path.expanduser().resolve()
     if not input_path.exists():
         raise FileNotFoundError(f"Input file not found: {input_path}")
 
-    output_path = args.output.expanduser().resolve() if args.output else default_summary_output(input_path)
+    output_path = output_path.expanduser().resolve() if output_path else summary_output(input_path)
     if output_path.suffix.lower() != ".md":
         raise ValueError("Summary output must end with .md")
 
     content = input_path.read_text(encoding="utf-8")
     segments = parse_segments(content)
-    summary = render_summary(segments, args.language)
+    summary = render_summary(segments, language)
     output_path.write_text(summary, encoding="utf-8")
-    print(f"Summary saved to: {output_path}")
 
-
-if __name__ == "__main__":
-    main()
+    return output_path

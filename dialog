@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Wrapper for dialog-anon CLI
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Load local environment variables (e.g., HF_TOKEN, PII_FERNET_KEY) if present.
+if [[ -f "$SCRIPT_DIR/.env" ]]; then
+  set -a
+  # shellcheck disable=SC1091
+  source "$SCRIPT_DIR/.env"
+  set +a
+fi
+
+# Set PYTHONPATH to include src directory
+export PYTHONPATH="${SCRIPT_DIR}/src${PYTHONPATH:+:$PYTHONPATH}"
+
+# Setup CUDA libraries if available (for GPU support)
+SITE_PACKAGES_DIR="$(find "$SCRIPT_DIR/.venv/lib" -maxdepth 2 -type d -name site-packages 2>/dev/null | head -n1)" || true
+
+if [[ -n "${SITE_PACKAGES_DIR:-}" && -d "$SITE_PACKAGES_DIR/nvidia" ]]; then
+  mapfile -t CUDA_LIB_DIRS < <(find "$SITE_PACKAGES_DIR/nvidia" -mindepth 2 -maxdepth 2 -type d -name lib 2>/dev/null | sort) || true
+  if (( ${#CUDA_LIB_DIRS[@]} > 0 )); then
+    LIBPATH="$(IFS=:; echo "${CUDA_LIB_DIRS[*]}")"
+    export LD_LIBRARY_PATH="${LIBPATH}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+  fi
+fi
+
+# Run the dialog CLI
+exec "$SCRIPT_DIR/.venv/bin/python" -m dialog_anon._cli "$@"

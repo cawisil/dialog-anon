@@ -1,11 +1,10 @@
+"""Anonymize PII in text using Presidio."""
+
 from __future__ import annotations
 
-import argparse
 import json
-import os
 from pathlib import Path
 
-from cryptography.fernet import Fernet
 from presidio_analyzer import Pattern, PatternRecognizer, RecognizerResult
 from presidio_analyzer.predefined_recognizers import (
     CreditCardRecognizer,
@@ -16,75 +15,12 @@ from presidio_analyzer.predefined_recognizers import (
     UrlRecognizer,
 )
 
-
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description=(
-            "Anonymize PII in a text file using Presidio and write an encrypted mapping "
-            "for later deanonymization."
-        )
-    )
-    parser.add_argument("input_file", type=Path, help="Path to input .txt/.md file.")
-    parser.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        help="Anonymized output path. Defaults to <input_stem>.anon<input_suffix>",
-    )
-    parser.add_argument(
-        "-m",
-        "--mapping-output",
-        type=Path,
-        help="Encrypted mapping path. Defaults to <input_stem>.mapping.enc.json",
-    )
-    parser.add_argument(
-        "--key-env",
-        default="PII_FERNET_KEY",
-        help="Environment variable containing a Fernet key (default: PII_FERNET_KEY).",
-    )
-    parser.add_argument(
-        "--language",
-        default="en",
-        help="Presidio language code (default: en).",
-    )
-    parser.add_argument(
-        "--entities",
-        nargs="+",
-        help="Optional entity types to detect, e.g. PERSON EMAIL_ADDRESS PHONE_NUMBER IBAN_CODE.",
-    )
-    return parser.parse_args()
-
-
-def get_fernet(key_env: str) -> Fernet:
-    key = os.getenv(key_env)
-    if not key:
-        raise ValueError(
-            f"Environment variable '{key_env}' is missing. "
-            f"Generate one with: uv run python -c \"from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())\""
-        )
-    return Fernet(key.encode("utf-8"))
-
-
-def default_anonymized_output(input_path: Path) -> Path:
-    return input_path.with_name(f"{input_path.stem}.anon{input_path.suffix}")
-
-
-def default_mapping_output(input_path: Path) -> Path:
-    return input_path.with_name(f"{input_path.stem}.mapping.enc.json")
-
-
-def select_non_overlapping(results: list) -> list:
-    # Prefer higher-score and longer spans when overlaps exist (e.g. EMAIL over URL).
-    ranked = sorted(results, key=lambda r: (-r.score, -(r.end - r.start), r.start))
-    selected: list = []
-    for result in ranked:
-        overlaps = any(not (result.end <= keep.start or result.start >= keep.end) for keep in selected)
-        if not overlaps:
-            selected.append(result)
-    return sorted(selected, key=lambda r: r.start)
+from .._crypto import get_fernet
+from .._paths import anon_output, mapping_output
 
 
 def build_recognizers(language: str):
+    """Build Presidio recognizers with custom patterns for German names."""
     person_patterns = [
         # First + last name, e.g. "Max Mustermann".
         Pattern(
@@ -116,6 +52,7 @@ def build_recognizers(language: str):
 
 
 def analyze_regex_only(text: str, language: str, entities: list[str] | None) -> list[RecognizerResult]:
+    """Analyze text using regex-based recognizers only."""
     results: list[RecognizerResult] = []
     for recognizer in build_recognizers(language):
         recognizer_entities = [recognizer.supported_entities[0]]
@@ -125,7 +62,28 @@ def analyze_regex_only(text: str, language: str, entities: list[str] | None) -> 
     return results
 
 
+def select_non_overlapping(results: list[RecognizerResult]) -> list[RecognizerResult]:
+    """Remove overlapping detections, preferring higher-score and longer spans."""
+    ranked = sorted(results, key=lambda r: (-r.score, -(r.end - r.start), r.start))
+    selected: list[RecognizerResult] = []
+    for result in ranked:
+        overlaps = any(not (result.end <= keep.start or result.start >= keep.end) for keep in selected)
+        if not overlaps:
+            selected.append(result)
+    return sorted(selected, key=lambda r: r.start)
+
+
 def anonymize_text(text: str, language: str, entities: list[str] | None) -> tuple[str, dict]:
+    """Anonymize PII in text and return anonymized text with mapping.
+
+    Args:
+        text: Input text to anonymize.
+        language: Language code for Presidio (default: en).
+        entities: Optional entity types to detect.
+
+    Returns:
+        Tuple of (anonymized_text, mapping_dict)
+    """
     selected = select_non_overlapping(analyze_regex_only(text, language, entities))
 
     value_to_placeholder: dict[tuple[str, str], str] = {}
@@ -160,42 +118,53 @@ def anonymize_text(text: str, language: str, entities: list[str] | None) -> tupl
     return anonymized_text, mapping
 
 
-def main() -> None:
-    args = parse_args()
-    input_path = args.input_file.expanduser().resolve()
+def anonymize_file(
+    input_path: Path,
+    output_path: Path | None = None,
+    mapping_path: Path | None = None,
+    key_env: str = "PII_FERNET_KEY",
+    language: str = "en",
+    entities: list[str] | None = None,
+) -> tuple[Path, Path]:
+    """Anonymize a file and save encrypted mapping.
+
+    Args:
+        input_path: Path to input .txt/.md file.
+        output_path: Anonymized output path. Defaults to <input_stem>.anon<suffix>
+        mapping_path: Encrypted mapping path. Defaults to <input_stem>.mapping.enc.json
+        key_env: Environment variable containing Fernet key.
+        language: Presidio language code.
+        entities: Optional entity types to detect.
+
+    Returns:
+        Tuple of (anonymized_file_path, mapping_file_path)
+    """
+    input_path = input_path.expanduser().resolve()
     if not input_path.exists():
         raise FileNotFoundError(f"Input file not found: {input_path}")
 
-    output_path = args.output.expanduser().resolve() if args.output else default_anonymized_output(input_path)
-    mapping_path = (
-        args.mapping_output.expanduser().resolve() if args.mapping_output else default_mapping_output(input_path)
-    )
+    output_path = output_path.expanduser().resolve() if output_path else anon_output(input_path)
+    mapping_path = mapping_path.expanduser().resolve() if mapping_path else mapping_output(input_path)
 
     text = input_path.read_text(encoding="utf-8")
-    anonymized_text, mapping = anonymize_text(text, args.language, args.entities)
+    anonymized_text, mapping = anonymize_text(text, language, entities)
 
     output_path.write_text(anonymized_text, encoding="utf-8")
 
-    fernet = get_fernet(args.key_env)
+    fernet = get_fernet(key_env)
     payload = {
         "version": 1,
         "source_file": str(input_path),
-        "language": args.language,
+        "language": language,
         "mapping": mapping,
     }
     encrypted = fernet.encrypt(json.dumps(payload, ensure_ascii=False).encode("utf-8")).decode("utf-8")
 
     mapping_wrapper = {
         "algorithm": "fernet",
-        "key_env": args.key_env,
+        "key_env": key_env,
         "ciphertext": encrypted,
     }
     mapping_path.write_text(json.dumps(mapping_wrapper, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    print(f"Anonymized text saved to: {output_path}")
-    print(f"Encrypted mapping saved to: {mapping_path}")
-    print(f"Detected entities: {len(mapping)} unique placeholders")
-
-
-if __name__ == "__main__":
-    main()
+    return output_path, mapping_path
