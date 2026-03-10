@@ -2,7 +2,9 @@
 
 **Local privacy-first pipeline:** audio/video → transcript → anonymize → summarize
 
-A command-line tool for transcribing, anonymizing, and summarizing conversations while keeping all data local and private. Built for teams who need to process sensitive audio content without sending anything to external APIs.
+A command-line tool for transcribing, anonymizing, and summarizing conversations while keeping all data local and private. Built to process sensitive audio content without sending anything to external APIs.
+
+*Code base created using an agent workflow from Claude Code*
 
 ## Features
 
